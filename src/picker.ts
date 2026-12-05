@@ -22,12 +22,8 @@ export type PickerChoice = { unicode: string } | { name: string; url: string };
 export interface PickerOptions {
   dataUrl: string;
   customEmojis: PickerCustomEmoji[];
-  /** Emojibase groups to show (0 smileys … 9 flags). */
-  groups: Set<number>;
-  showCustom: boolean;
   /** How many emoji Frequently used shows; 0 hides it. */
   frequentCount: number;
-  showPreview: boolean;
   /** Picker colors changed from their defaults in the settings; they win over the theme. */
   colors: { background?: string; text?: string; accent?: string };
   /** Shown only when given: the upload of custom emojis. */
@@ -206,7 +202,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   picker.append(tabs, body, footer);
 
   function showPreview(emoji: Emoji) {
-    if (!opts.showPreview || footer.classList.contains("choosing-tone")) return;
+    if (footer.classList.contains("choosing-tone")) return;
     if (isCustom(emoji)) previewEmoji.replaceChildren(el(doc, "img", { src: emoji.url, alt: "" }));
     else previewEmoji.replaceChildren(el(doc, "span", { className: "twemoji", textContent: unicodeOf(emoji) }));
     const name = isCustom(emoji) ? emoji.name : emoji.annotation;
@@ -251,8 +247,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   }
 
   const tabLabel = (tab: Tab) => t(`tabs.${tab.id}`);
-  const groupEmojis = async (groups: number[]) =>
-    (await Promise.all(groups.filter((g) => opts.groups.has(g)).map((g) => db.getEmojiByGroup(g)))).flat();
+  const groupEmojis = async (groups: number[]) => (await Promise.all(groups.map((g) => db.getEmojiByGroup(g)))).flat();
   function customSections(): HTMLElement[] {
     const byCategory = new Map<string, Emoji[]>();
     for (const emoji of db.customEmoji as Emoji[]) {
@@ -270,12 +265,8 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
     return defaults.filter((e): e is Emoji => !!e);
   }
 
-  // Only the tabs with something to show
-  const visibleTabs = TABS.filter(
-    (tab) =>
-      tab.id === "search" ||
-      (tab.custom ? opts.showCustom && db.customEmoji.length > 0 : tab.groups!.some((g) => opts.groups.has(g))),
-  );
+  // Every category; the custom tab only when there are custom emojis or emoji packs
+  const visibleTabs = TABS.filter((tab) => !tab.custom || db.customEmoji.length > 0);
   for (const tab of visibleTabs) {
     const button = el(
       doc,
@@ -345,7 +336,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
         for (const x of visibleTabs.filter((v) => v.groups)) {
           sections.push(section(tabLabel(x), await groupEmojis(x.groups!)));
         }
-        if (opts.showCustom) sections.push(...customSections());
+        sections.push(...customSections());
       } else if (tab.custom) {
         sections.push(...customSections());
       } else {

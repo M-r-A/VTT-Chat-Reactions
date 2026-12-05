@@ -73,7 +73,7 @@ The module then proceeds to check these folders for all their emoji files and ad
 
 If the emoji directory is defined , the module then goes through the emoji directory and loads the images as custom emojis using the file name as the name and path for the emoji data type.
 
-The picker is then configured with the custom emojis, the categories and the colors from the settings (`configurePicker` in `src/picker.ts`). It reads the emoji data the module ships (`data/emoji.json`) into an emoji-picker-element database in the browser, and opens next to the button that was clicked. All further functionality is handled when the picker selects an emoji
+The picker is then configured with the custom emojis, the Frequently Used count and the colors from the settings (`configurePicker` in `src/picker.ts`). It reads the emoji data the module ships (`data/emoji.json`) into an emoji-picker-element database in the browser, and opens next to the button that was clicked. All further functionality is handled when the picker selects an emoji
 
 
 ### Example of Emoji Data Load

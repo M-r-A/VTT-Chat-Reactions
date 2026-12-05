@@ -30,20 +30,6 @@ const customEmojis: { label: string; emoji: string; url: string; category: strin
 let fileBrowserDenied = false; // a custom emoji folder could not be read: the user may not browse files
 // The emoji data the module ships: the picker's database and the suggestions read it (no CDN)
 const EMOJI_DATA_PATH = "modules/chatreactions/data/emoji.json";
-// The picker's categories, by the names of their visibility settings (show-category-…)
-let categories = [
-  "recents",
-  "custom",
-  "smileys-emotion",
-  "people-body",
-  "animals-nature",
-  "food-drink",
-  "activities",
-  "travel-places",
-  "objects",
-  "symbols",
-  "flags",
-];
 
 Hooks.once("socketlib.ready", () => {
   // Setup Socket Lib for GM ability to add Chat Reactions
@@ -231,35 +217,6 @@ Hooks.once("init", async () => {
     },
   });
 
-  game.settings.register("chatreactions", "show-preview", {
-    name: utils.localize("settings.showPreview.name"),
-    hint: utils.localize("settings.showPreview.hint"),
-    scope: "client",
-    config: true,
-    type: Boolean,
-    default: true,
-    onChange: () => {
-      window.location.reload();
-    },
-  });
-
-  // Allow the GM to choose which categories to show
-  for (const category of categories) {
-    const label = { category: utils.localize(`settings.categories.${category}`) };
-    game.settings.register("chatreactions", `show-category-${category}`, {
-      name: game.i18n.format("chatreactions.settings.showCategory.name", label),
-      hint: game.i18n.format("chatreactions.settings.showCategory.hint", label),
-      scope: "client",
-      config: true,
-      type: Boolean,
-      default: true,
-      onChange: () => {
-        window.location.reload();
-      },
-    });
-  }
-  categories = categories.filter((category) => game.settings.get("chatreactions", `show-category-${category}`));
-
   // The suggestions search the shipped emoji data in memory; the picker's database fills from the same file
   const dataUrl = (foundry.utils as any).getRoute(EMOJI_DATA_PATH);
   if (game.settings.get("chatreactions", "emojipleter")) {
@@ -287,28 +244,11 @@ Hooks.once("init", async () => {
   const directory = game.settings.get("chatreactions", "chat-reactions-directory") as string;
   if (directory !== "") await loadDirectory(directory, game.i18n.localize("chatreactions.picker.emojiFolder"));
 
-  // Emojibase groups of the picker, by the category settings (smileys 0, people 1, animals 3 … flags 9)
-  const GROUPS = {
-    "smileys-emotion": 0,
-    "people-body": 1,
-    "animals-nature": 3,
-    "food-drink": 4,
-    "travel-places": 5,
-    activities: 6,
-    objects: 7,
-    symbols: 8,
-    flags: 9,
-  };
   configurePicker({
     dataUrl,
     customEmojis: customEmojis.map(({ emoji, url, category }) => ({ name: emoji, url, category })),
-    groups: new Set(categories.filter((c) => c in GROUPS).map((c) => GROUPS[c])),
-    showCustom: categories.includes("custom"),
     // Frequently used: as many as the setting allows, two rows at most
-    frequentCount: categories.includes("recents")
-      ? Math.max(0, Math.min(16, game.settings.get("chatreactions", "max-recents") as number))
-      : 0,
-    showPreview: game.settings.get("chatreactions", "show-preview") as boolean,
+    frequentCount: Math.max(0, Math.min(16, game.settings.get("chatreactions", "max-recents") as number)),
     // The picker follows Foundry's theme; a color changed from its default in the settings wins
     colors: {
       background: customPickerColor("picker-background"),

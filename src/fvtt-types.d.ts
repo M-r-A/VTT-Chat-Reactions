@@ -36,7 +36,5 @@ declare module "fvtt-types/configuration" {
     "chatreactions.compact-reaction-button": boolean;
     "chatreactions.compact-emoji-button": boolean;
     "chatreactions.max-recents": number;
-    "chatreactions.show-preview": boolean;
-    [category: `chatreactions.show-category-${string}`]: boolean;
   }
 }

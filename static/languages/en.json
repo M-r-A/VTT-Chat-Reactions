@@ -49,27 +49,6 @@
       "frequentCount": {
         "name": "Frequently Used Emojis",
         "hint": "How many of your most used emojis the picker shows first, up to 16 (two rows). 0 hides them."
-      },
-      "showPreview": {
-        "name": "Show Preview",
-        "hint": "Shows the emoji under the pointer, with its name, at the bottom of the picker."
-      },
-      "showCategory": {
-        "name": "Show Category: {category}",
-        "hint": "Shows the {category} emojis in the picker."
-      },
-      "categories": {
-        "recents": "Frequently Used",
-        "custom": "Custom Emojis",
-        "smileys-emotion": "Smileys & Emotion",
-        "people-body": "People & Body",
-        "animals-nature": "Animals & Nature",
-        "food-drink": "Food & Drink",
-        "activities": "Activities",
-        "travel-places": "Travel & Places",
-        "objects": "Objects",
-        "symbols": "Symbols",
-        "flags": "Flags"
       }
     },
     "picker": {
