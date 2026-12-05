@@ -1,7 +1,7 @@
 import utils from "./utils";
 
 import createEmojiPleter, { AutocompleteEmojiPleter, EmojiPleter, loadSuggestionData } from "./emojipleter";
-import { configurePicker, PickerChoice, togglePicker } from "./picker";
+import { configurePicker, PickerChoice, togglePicker, windowResized } from "./picker";
 import { twemoji } from "./twemoji";
 import {
   attachReactionCard,
@@ -513,6 +513,63 @@ function addEmojiButton(container: HTMLElement) {
   container.append(button);
 }
 
+/*
+ * A popped-out message: its react button is one of the window's header buttons, drawn as core draws its own: in v12 an
+ * a.header-button from the getChatPopoutHeaderButtons hook, in v13+ a button.header-control before Close, as v14 draws
+ * its frame buttons. It moves with the window when v14 detaches it into a browser window of its own. Inside the message
+ * the button lay under the header.
+ */
+// The bundled v9 types do not know this hook
+(Hooks as any).on("getChatPopoutHeaderButtons", (app, buttons) => {
+  if (coreGeneration() >= 13 || !game.settings.get("chatreactions", "compact-reaction-button")) return;
+  buttons.unshift({
+    label: "",
+    class: "chat-reactions-react",
+    icon: "fas fa-smile",
+    tooltip: utils.localize("picker.addEmoji"),
+    onclick: (event) => openPicker(event.currentTarget, app.message),
+  });
+});
+
+Hooks.on("renderChatPopout", (app) => {
+  // Foundry 14 fits a detached window to its application when it opens, not when the message renders anew (with a new
+  // row of reactions, say): the window refits as core does it
+  if (app.window?.windowId && app.window.windowId === app.id) {
+    const win = (app.element?.ownerDocument?.defaultView ?? window) as Window;
+    windowResized(win).then(() => (app as any)._refit?.());
+  }
+
+  if (!game.settings.get("chatreactions", "compact-reaction-button")) return;
+  const frame: HTMLElement | undefined = app.element?.[0] ?? app.element;
+  if (!frame) return;
+  const close = frame.querySelector<HTMLElement>(".window-header :is([data-action=close], .header-button.close)");
+  if (!close) return;
+  const label = utils.localize("picker.addEmoji");
+  let button = frame.querySelector<HTMLElement>(".window-header .chat-reactions-react");
+  if (!button) {
+    const created = document.createElement("button");
+    created.type = "button";
+    created.className = "header-control icon fa-solid fa-face-smile chat-reactions-react";
+    created.dataset.tooltip = label;
+    created.addEventListener("click", () => openPicker(created, app.message));
+    // Left of the controls menu (⋮), which v12 does not have
+    (close.parentElement!.querySelector("[data-action=toggleControls]") ?? close).before(created);
+    button = created;
+  }
+  button.setAttribute("aria-label", label);
+
+  // A system may lay the header over the message (dnd5e does, keeping the message's first row clear of one button):
+  // the first row then keeps clear of all the header's buttons
+  const header = close.parentElement!;
+  const metadata = frame.querySelector(".message-metadata");
+  if (!metadata || getComputedStyle(header).position !== "absolute") return;
+  const buttons = [...header.querySelectorAll<HTMLElement>("a, button")].filter((b) => b.offsetWidth > 0);
+  const left = Math.min(...buttons.map((b) => b.getBoundingClientRect().left));
+  const clear = Math.ceil(metadata.getBoundingClientRect().right - left) + 4;
+  frame.style.setProperty("--chat-reactions-header-buttons", `${clear}px`);
+  frame.classList.add("chat-reactions-header-over");
+});
+
 // v13+ passes the message as an HTMLElement to renderChatMessageHTML; v12 only has renderChatMessage, with jQuery
 Hooks.once("init", () => {
   if (coreGeneration() >= 13) Hooks.on("renderChatMessageHTML", renderMessage);
@@ -588,7 +645,9 @@ function renderMessage(message, element: HTMLElement) {
     const compactButton = document.createElement("a");
     compactButton.className = "compact-reaction-button";
     compactButton.innerHTML = "<i class='fas fa-smile'></i>";
-    compactButton.setAttribute("aria-label", utils.localize("addReaction"));
+    // The same words as the emoji button of the chat input
+    compactButton.dataset.tooltip = utils.localize("picker.addEmoji");
+    compactButton.setAttribute("aria-label", utils.localize("picker.addEmoji"));
     element.querySelector(".message-metadata")?.appendChild(compactButton);
 
     compactButton.addEventListener("click", () => openPicker(compactButton, message));

@@ -107,6 +107,33 @@ export function closePicker() {
 
 export const isPickerOpen = () => current !== undefined;
 
+// Resizes the picker asked of a browser window of its own that have not landed yet
+const pendingResizes = new WeakMap<Window, Promise<void>>();
+
+/**
+ * Resolves once a browser window has the size the picker last gave it. Until then its outer and inner sizes may
+ * disagree, and so would any size computed from them (core's fit of a detached window does that).
+ */
+export function windowResized(win: Window): Promise<void> {
+  return pendingResizes.get(win) ?? Promise.resolve();
+}
+
+/** Give a browser window an inner size. */
+function resizeWindow(win: Window, width: number, height: number) {
+  const resized = new Promise<void>((resolve) => {
+    const done = () => {
+      win.removeEventListener("resize", done);
+      clearTimeout(timeout);
+      if (pendingResizes.get(win) === resized) pendingResizes.delete(win);
+      resolve();
+    };
+    const timeout = setTimeout(done, 500);
+    win.addEventListener("resize", done);
+  });
+  pendingResizes.set(win, resized);
+  win.resizeTo(width + win.outerWidth - win.innerWidth, height + win.outerHeight - win.innerHeight);
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,
@@ -419,11 +446,28 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   host.append(picker);
   doc.body.append(host);
   if (generation >= 13) host.showPopover();
+  // A browser window of its own (Foundry 14 detaches a window into one just as large) grows while the picker does not
+  // fit, as core resizes it to fit the window's content, and gets its size back when the picker closes
+  let grownFrom: [number, number] | undefined; // the inner size before
+  const grow = (a: DOMRect) => {
+    if (win === window || !win.opener || pendingResizes.has(win)) return; // placed again once resized
+    // Its size when not squeezed into the window (styles/module.css)
+    picker.style.maxWidth = picker.style.maxHeight = "none";
+    const [w, h] = [picker.offsetWidth, picker.offsetHeight];
+    picker.style.maxWidth = picker.style.maxHeight = "";
+    const width = Math.max(win.innerWidth, w + 2 * MARGIN);
+    const fitsAbove = a.top - h - GAP >= MARGIN;
+    const height = fitsAbove ? win.innerHeight : Math.max(win.innerHeight, a.bottom + GAP + h + MARGIN);
+    if (width === win.innerWidth && height === win.innerHeight) return;
+    grownFrom ??= [win.innerWidth, win.innerHeight];
+    resizeWindow(win, width, height);
+  };
   const place = () => {
     if (!anchor.isConnected) return closePicker(); // the message or the chat input was rendered anew
     const a = anchor.getBoundingClientRect();
     const w = picker.offsetWidth;
     const h = picker.offsetHeight;
+    grow(a);
     const left = Math.min(Math.max(MARGIN, a.right - w), win.innerWidth - w - MARGIN);
     const above = a.top - h - GAP;
     const top = above >= MARGIN ? above : Math.min(a.bottom + GAP, win.innerHeight - h - MARGIN);
@@ -447,19 +491,27 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   doc.addEventListener("pointerdown", onPointer, true);
   win.addEventListener("resize", place);
   doc.addEventListener("scroll", place, true);
-  // The chat's emoji button is pressed while its picker is open (a core icon control in v13+, styled in v12)
-  const pressable = anchor.classList.contains("chat-reactions-picker");
+  // The chat's emoji button and a popped-out message's header button are pressed while their picker is open
+  const pressable = anchor.matches(".chat-reactions-picker, .chat-reactions-react");
   if (pressable) anchor.setAttribute("aria-pressed", "true");
+  // Its tooltip would show over the picker while the pointer rests on the button (again after a window resize)
+  const tooltip = anchor.dataset.tooltip;
+  if (tooltip !== undefined) {
+    delete anchor.dataset.tooltip;
+    (game as any).tooltip?.deactivate?.();
+  }
   current = {
     anchor,
     dispose() {
       if (pressable) anchor.removeAttribute("aria-pressed");
+      if (tooltip !== undefined) anchor.dataset.tooltip = tooltip;
       doc.removeEventListener("keydown", onKey, true);
       doc.removeEventListener("pointerdown", onPointer, true);
       win.removeEventListener("resize", place);
       doc.removeEventListener("scroll", place, true);
       if (host.popover && host.matches(":popover-open")) host.hidePopover();
       host.remove();
+      if (grownFrom) windowResized(win).then(() => resizeWindow(win, ...grownFrom!));
       if (anchor.isConnected) anchor.focus({ preventScroll: true });
     },
   };

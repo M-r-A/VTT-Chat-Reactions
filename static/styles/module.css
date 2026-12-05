@@ -131,16 +131,23 @@
   justify-content: flex-end;
 }
 
-/* A popped-out message: core's window header (z-index 1) lies over the message's first row and took the clicks of
-   the react button there. The row is raised, not the button: v12 moves it with a transform, which would keep the
-   button below the header. The row reaches under the header's close button, so only its own controls take clicks. */
-.chat-popout .message-metadata {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
+/* A popped-out message has its react button in the window header (renderChatPopout): the one in the message would
+   lie under the header's own buttons. */
+.chat-popout .message-metadata .compact-reaction-button {
+  display: none;
 }
-.chat-popout .message-metadata > * {
-  pointer-events: auto;
+/* Pressed while its picker is open, with the glow of the header buttons under the pointer (dnd5e) and of v12's active
+   controls */
+.chat-popout .window-header .chat-reactions-react[aria-pressed="true"] {
+  text-shadow: 0 0 8px var(--color-shadow-primary, #f00);
+}
+/* v12 lays its header buttons out without a gap */
+.chat-popout .window-header a.header-button.chat-reactions-react {
+  margin-right: 4px;
+}
+/* A header laid over the message (dnd5e) has more buttons than the one the system keeps the first row clear of */
+.chat-popout.chat-reactions-header-over .message-header .message-metadata {
+  padding-right: var(--chat-reactions-header-buttons);
 }
 
 /* Make compact emoji button clickable when in DF Chat Enhancements merged message. Only there: on every message it
