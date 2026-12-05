@@ -554,6 +554,12 @@ img.emoji.emoji-large {
   box-shadow: 0 0 6px inset var(--color-shadow-highlight, #ff6400);
   text-shadow: 0 0 10px var(--color-shadow-primary, #f00);
 }
+/* An accent color from the settings replaces v12's red and orange */
+.crp.crp-v12[data-custom-accent] .crp-tab[aria-selected="true"] {
+  border-color: var(--crp-accent);
+  box-shadow: 0 0 6px inset var(--crp-accent);
+  text-shadow: 0 0 10px var(--crp-accent);
+}
 
 /* The search field is core's input: v13/v14 style every input[type=search] (--input-*); v12 as the sidebar search */
 .crp .crp-body {
