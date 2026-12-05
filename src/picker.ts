@@ -287,7 +287,10 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
     const top = await db.getTopFavoriteEmoji(opts.frequentCount);
     if (top.length) return top;
     const defaults = await Promise.all(
-      DEFAULT_FREQUENT.slice(0, opts.frequentCount).map((u) => db.getEmojiByUnicodeOrName(u)),
+      // The data writes some with U+FE0F (👍️), and WebKit finds them only in that form
+      DEFAULT_FREQUENT.slice(0, opts.frequentCount).map(
+        async (u) => (await db.getEmojiByUnicodeOrName(u)) ?? db.getEmojiByUnicodeOrName(`${u}\uFE0F`),
+      ),
     );
     return defaults.filter((e): e is Emoji => !!e);
   }
