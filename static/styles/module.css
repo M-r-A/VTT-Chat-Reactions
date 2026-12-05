@@ -444,8 +444,8 @@ img.emoji.emoji-large {
   --crp-muted: var(--color-text-light-primary, #b5b3a4);
   --crp-hover-bg: rgba(255, 255, 255, 0.1);
   --crp-hover-border: transparent;
-  /* The v12 folder header, rgba(255,255,255,.2) over the picker, made opaque so it can stay pinned */
-  --crp-heading-bg: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)), #23221d;
+  /* The v12 folder header: rgba(255,255,255,.2) over the picker */
+  --crp-heading-bg: #4f4e4a;
   --crp-heading-text: var(--color-text-light-highlight, #f0f0e0);
   --crp-heading-shadow: 0 0 3px var(--color-shadow-dark, #000);
 }
@@ -584,14 +584,19 @@ img.emoji.emoji-large {
   flex: 1;
   overflow-y: auto;
 }
+/* The pinned heading lets the emoji scrolling under it show through, blurred so the text stays readable. It is pinned
+   2px above the top of the list, where the list cuts it off: rounding on scaled screens left a line of emoji between the
+   search field and the heading otherwise. */
 .crp .crp-heading {
   position: sticky;
-  top: 0;
+  top: -2px;
   z-index: 1;
   margin: 0;
-  padding: 0 12px;
+  padding: 2px 12px 0;
   line-height: 26px;
-  background: var(--crp-heading-bg);
+  background: color-mix(in srgb, var(--crp-heading-bg) 60%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   color: var(--crp-heading-text);
   text-shadow: var(--crp-heading-shadow);
   font-size: 14px;

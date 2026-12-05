@@ -471,8 +471,9 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
     const left = Math.min(Math.max(MARGIN, a.right - w), win.innerWidth - w - MARGIN);
     const above = a.top - h - GAP;
     const top = above >= MARGIN ? above : Math.min(a.bottom + GAP, win.innerHeight - h - MARGIN);
-    host.style.left = `${Math.max(MARGIN, left)}px`;
-    host.style.top = `${Math.max(MARGIN, top)}px`;
+    // Whole pixels: on a scaled screen (125%) a half pixel left a line of emoji unblurred above the pinned heading
+    host.style.left = `${Math.round(Math.max(MARGIN, left))}px`;
+    host.style.top = `${Math.round(Math.max(MARGIN, top))}px`;
   };
   place();
   body.append(el(doc, "div", { className: "crp-empty", textContent: t("loading") }));
