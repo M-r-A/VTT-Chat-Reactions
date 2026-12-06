@@ -176,7 +176,7 @@ Hooks.once("init", async () => {
     scope: "client",
     config: true,
     type: Number,
-    range: { min: 0, max: 16, step: 1 },
+    range: { min: 0, max: 32, step: 1 },
     default: 16,
     onChange: () => {
       window.location.reload();
@@ -245,8 +245,8 @@ Hooks.once("init", async () => {
   configurePicker({
     dataUrl,
     customEmojis: customEmojis.map(({ emoji, url, category }) => ({ name: emoji, url, category })),
-    // Frequently used: as many as the setting allows, two rows at most
-    frequentCount: countSetting(game.settings.get("chatreactions", "max-recents")),
+    // Frequently used: as many as the setting allows, four rows at most
+    frequentCount: countSetting(game.settings.get("chatreactions", "max-recents"), 32),
     // The picker follows Foundry's theme; a color changed from its default in the settings wins
     colors: {
       background: customPickerColor("picker-background"),
@@ -257,12 +257,13 @@ Hooks.once("init", async () => {
 });
 
 /**
- * A count setting (Emoji Suggestions, Frequently Used Emojis): a whole number from 0 (none) to 16, as their sliders
- * give. Anything else stored there (out of range, a fraction, text) is brought into range, or gives the default.
+ * A count setting (Emoji Suggestions, Frequently Used Emojis): a whole number from 0 (none) to its slider's maximum,
+ * as the slider gives. Anything else stored there (out of range, a fraction, text) is brought into range, or gives the
+ * default, 16 for both.
  */
-function countSetting(value: unknown): number {
+function countSetting(value: unknown, max = 16): number {
   const count = Math.round(Number(value));
-  return Number.isFinite(count) && value !== null && value !== "" ? Math.max(0, Math.min(16, count)) : 16;
+  return Number.isFinite(count) && value !== null && value !== "" ? Math.max(0, Math.min(max, count)) : 16;
 }
 
 /**

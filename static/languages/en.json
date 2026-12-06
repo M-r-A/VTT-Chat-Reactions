@@ -45,7 +45,7 @@
       },
       "frequentCount": {
         "name": "Frequently Used Emojis",
-        "hint": "How many of your most used emojis the picker shows first, up to 16 (two rows). 0 hides them."
+        "hint": "How many of your most used emojis the picker shows first, up to 32 (four rows). 0 hides them."
       }
     },
     "picker": {
