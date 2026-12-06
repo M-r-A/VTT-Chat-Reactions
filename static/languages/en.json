@@ -15,13 +15,9 @@
       "unknownUser": "Unknown User"
     },
     "settings": {
-      "emojipleter": {
-        "name": "Enable Emojipleter",
-        "hint": "Shows possible emoji completions when typing a colon in chat."
-      },
-      "emojipleterMaxResults": {
-        "name": "Emojipleter Max Results",
-        "hint": "The maximum number of emoji search results to show in the emojipleter."
+      "emojiSuggestions": {
+        "name": "Emoji Suggestions",
+        "hint": "How many emojis the chat suggests when you type a colon and part of a name, up to 16. 0 turns the suggestions off."
       },
       "chatReactionsDirectory": {
         "name": "Custom Emojis Directory",

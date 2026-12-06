@@ -141,25 +141,16 @@ Hooks.once("init", async () => {
     },
   });
 
-  game.settings.register("chatreactions", "emojipleter", {
-    name: utils.localize("settings.emojipleter.name"),
-    hint: utils.localize("settings.emojipleter.hint"),
-    scope: "client",
-    config: true,
-    type: Boolean,
-    default: true,
-    onChange: () => {
-      window.location.reload();
-    },
-  });
-
+  // Emoji suggestions: how many, 0 for none. Before 3.0.1 a switch (Enable Emojipleter) turned them off.
+  migrateSuggestionSwitch();
   game.settings.register("chatreactions", "emojipleter-max-results", {
-    name: utils.localize("settings.emojipleterMaxResults.name"),
-    hint: utils.localize("settings.emojipleterMaxResults.hint"),
+    name: utils.localize("settings.emojiSuggestions.name"),
+    hint: utils.localize("settings.emojiSuggestions.hint"),
     scope: "client",
     config: true,
     type: Number,
-    default: 13,
+    range: { min: 0, max: 16, step: 1 },
+    default: 16,
     onChange: () => {
       window.location.reload();
     },
@@ -220,9 +211,10 @@ Hooks.once("init", async () => {
 
   // The suggestions search the shipped emoji data in memory; the picker's database fills from the same file
   const dataUrl = (foundry.utils as any).getRoute(EMOJI_DATA_PATH);
-  if (game.settings.get("chatreactions", "emojipleter")) {
+  const suggestionCount = countSetting(game.settings.get("chatreactions", "emojipleter-max-results"));
+  if (suggestionCount > 0) {
     loadSuggestionData(dataUrl);
-    emojiPleter = createEmojiPleter(customEmojis, game.settings.get("chatreactions", "emojipleter-max-results"));
+    emojiPleter = createEmojiPleter(customEmojis, suggestionCount);
   }
 
   //   --category-button-color
@@ -249,7 +241,7 @@ Hooks.once("init", async () => {
     dataUrl,
     customEmojis: customEmojis.map(({ emoji, url, category }) => ({ name: emoji, url, category })),
     // Frequently used: as many as the setting allows, two rows at most
-    frequentCount: Math.max(0, Math.min(16, game.settings.get("chatreactions", "max-recents") as number)),
+    frequentCount: countSetting(game.settings.get("chatreactions", "max-recents")),
     // The picker follows Foundry's theme; a color changed from its default in the settings wins
     colors: {
       background: customPickerColor("picker-background"),
@@ -258,6 +250,26 @@ Hooks.once("init", async () => {
     },
   });
 });
+
+/**
+ * A count setting (Emoji Suggestions, Frequently Used Emojis): a whole number from 0 (none) to 16, as their sliders
+ * give. Anything else stored there (out of range, a fraction, text) is brought into range, or gives the default.
+ */
+function countSetting(value: unknown): number {
+  const count = Math.round(Number(value));
+  return Number.isFinite(count) && value !== null && value !== "" ? Math.max(0, Math.min(16, count)) : 16;
+}
+
+/**
+ * Enable Emojipleter, a client setting before 3.0.1, merged into Emoji Suggestions: a browser that had turned the
+ * suggestions off gets 0 suggestions. Client settings live in localStorage, by "namespace.key", as JSON.
+ */
+function migrateSuggestionSwitch() {
+  const old = localStorage.getItem("chatreactions.emojipleter");
+  if (old === null) return;
+  localStorage.removeItem("chatreactions.emojipleter");
+  if (old === "false") localStorage.setItem("chatreactions.emojipleter-max-results", "0");
+}
 
 // A picker color the GM changed from its default, or undefined to follow Foundry's theme
 function customPickerColor(key: PickerColor): string | undefined {

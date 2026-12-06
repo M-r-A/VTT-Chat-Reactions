@@ -31,7 +31,6 @@ declare module "fvtt-types/configuration" {
     "chatreactions.picker-font-color": string;
     "chatreactions.category-active-icon-color": string;
     "chatreactions.chat-reactions-directory": string;
-    "chatreactions.emojipleter": boolean;
     "chatreactions.emojipleter-max-results": number;
     "chatreactions.compact-reaction-button": boolean;
     "chatreactions.compact-emoji-button": boolean;
