@@ -27,7 +27,8 @@ let emojiPleter: EmojiPleter | undefined;
 const emojiDirectories: { directory: string; category: string }[] = [];
 // Custom emojis: name (also in `label` and `emoji`), image url, and where they come from (the folder, a pack)
 const customEmojis: { label: string; emoji: string; url: string; category: string }[] = [];
-let fileBrowserDenied = false; // a custom emoji folder could not be read: the user may not browse files
+// Emoji folders that could not be read (the custom emoji folder, emoji packs): reported once, in the console, when ready
+const unreadFolders: string[] = [];
 // The emoji data the module ships: the picker's database and the suggestions read it (no CDN)
 const EMOJI_DATA_PATH = "modules/chatreactions/data/emoji.json";
 
@@ -273,13 +274,18 @@ Hooks.once("ready", () => {
     console.warn(utils.localize("warnings.noDirectory"));
   }
   // Users who cannot browse files cannot load the custom emoji folder or emoji packs: one console warning for all
-  // of them, instead of a notification per folder on every load
-  if (fileBrowserDenied) {
+  // of them, instead of a notification per folder on every load. Those who can learn which folder is missing.
+  if (!unreadFolders.length) return;
+  if (!game.user?.can("FILES_BROWSE")) {
     console.warn(
       game.i18n.format("chatreactions.warnings.noFileBrowser", {
         permission: game.i18n.localize("PERMISSION.FilesBrowse"),
       }),
     );
+    return;
+  }
+  for (const folder of unreadFolders) {
+    console.warn(game.i18n.format("chatreactions.warnings.folderUnreadable", { folder }));
   }
 });
 
@@ -412,7 +418,7 @@ async function loadDirectory(directory: string, category: string) {
       addToCustomEmojiList(fileList, category);
     })
     .catch(() => {
-      fileBrowserDenied = true; // reported once, in the console, when ready
+      unreadFolders.push(directory); // reported once, in the console, when ready
     });
 }
 

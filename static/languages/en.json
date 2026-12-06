@@ -6,7 +6,8 @@
     "addReaction": "Add Reaction",
     "warnings": {
       "noDirectory": "Chat Reactions | Custom emojis are off because no emoji folder is set. A GM can choose a folder with emoji images in Configure Settings → Chat Reactions → Custom Emojis Directory.",
-      "noFileBrowser": "Chat Reactions | Custom emojis and emoji packs are hidden for you: they need the \"{permission}\" permission. Ask the GM to grant it to your role in Configure Permissions."
+      "noFileBrowser": "Chat Reactions | Custom emojis and emoji packs are hidden for you: they need the \"{permission}\" permission. Ask the GM to grant it to your role in Configure Permissions.",
+      "folderUnreadable": "Chat Reactions | The emoji folder \"{folder}\" could not be read, so its emojis are missing. A GM can choose the folder in Configure Settings → Chat Reactions → Custom Emojis Directory."
     },
     "card": {
       "dayAtTime": "{day} at {time}",

@@ -6,7 +6,8 @@
     "addReaction": "Добавить реакцию",
     "warnings": {
       "noDirectory": "Chat Reactions | Кастомные эмодзи выключены: не задана папка с эмодзи. ГМ может выбрать папку с картинками в настройках модуля Chat Reactions → «Папка кастомных эмодзи».",
-      "noFileBrowser": "Chat Reactions | Кастомные эмодзи и эмодзи-паки вам не видны: нужно право «{permission}». Попросите ГМа выдать его вашей роли в настройке прав (Configure Permissions)."
+      "noFileBrowser": "Chat Reactions | Кастомные эмодзи и эмодзи-паки вам не видны: нужно право «{permission}». Попросите ГМа выдать его вашей роли в настройке прав (Configure Permissions).",
+      "folderUnreadable": "Chat Reactions | Не удалось прочитать папку эмодзи «{folder}», её эмодзи недоступны. ГМ может выбрать папку в настройках модуля Chat Reactions → «Папка кастомных эмодзи»."
     },
     "card": {
       "dayAtTime": "{day} в {time}",
