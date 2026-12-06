@@ -659,7 +659,8 @@ function renderMessage(message, element: HTMLElement) {
     emojiRack.appendChild(button);
   }
 
-  // Create the compact emoji button
+  // Compact Reaction Button on: a message adds reactions through a small button in its header, and has no +. Off: the +
+  // follows the reactions on every message, alone where there are none, on a row of its own where the last row is full.
   if (game.settings.get("chatreactions", "compact-reaction-button")) {
     const compactButton = document.createElement("a");
     compactButton.className = "compact-reaction-button";
@@ -667,24 +668,28 @@ function renderMessage(message, element: HTMLElement) {
     // The same words as the emoji button of the chat input
     compactButton.dataset.tooltip = utils.localize("picker.addEmoji");
     compactButton.setAttribute("aria-label", utils.localize("picker.addEmoji"));
-    element.querySelector(".message-metadata")?.appendChild(compactButton);
+    // Right after the time: left of the message's own buttons (delete, the controls menu…), whatever core or the system
+    // puts there
+    const metadata = element.querySelector(".message-metadata");
+    const time = metadata?.querySelector(":scope > .message-timestamp");
+    if (time)
+      time.after(" ", compactButton); // v12 lays the row out as text: spaces part its items
+    else metadata?.prepend(compactButton);
 
     compactButton.addEventListener("click", () => openPicker(compactButton, message));
-    if (shown === 0) return;
+    if (shown) element.appendChild(emojiRack);
+    return;
   }
 
-  // Create Picker Button and add it to the Emoji Rack
-  if (shown < 4) {
-    // A Font Awesome plus in the message's text color: visible on light and dark cards alike
-    const p = document.createElement("button");
-    p.type = "button";
-    const plus = document.createElement("i");
-    plus.className = "fa-solid fa-plus";
-    p.append(plus);
-    p.setAttribute("aria-label", utils.localize("addReaction"));
-    p.className += "emoji-button trigger";
-    p.addEventListener("click", () => openPicker(p, message));
-    emojiRack.appendChild(p);
-  }
+  // The + after the reactions: a Font Awesome plus in the message's text color, visible on light and dark cards alike
+  const p = document.createElement("button");
+  p.type = "button";
+  const plus = document.createElement("i");
+  plus.className = "fa-solid fa-plus";
+  p.append(plus);
+  p.setAttribute("aria-label", utils.localize("addReaction"));
+  p.className += "emoji-button trigger";
+  p.addEventListener("click", () => openPicker(p, message));
+  emojiRack.appendChild(p);
   element.appendChild(emojiRack);
 }
