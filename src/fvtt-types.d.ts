@@ -33,7 +33,7 @@ declare module "fvtt-types/configuration" {
     "chatreactions.chat-reactions-directory": string;
     "chatreactions.emojipleter-max-results": number;
     "chatreactions.compact-reaction-button": boolean;
-    "chatreactions.compact-emoji-button": boolean;
+    "chatreactions.add-emoji-button": boolean;
     "chatreactions.max-recents": number;
   }
 }

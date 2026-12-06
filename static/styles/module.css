@@ -115,10 +115,6 @@
   border-radius: 5px;
 }
 
-#chat-controls .chat-reactions-picker .twemoji {
-  font-size: 1.25em;
-}
-
 .chat-sidebar #chat-controls .roll-type-select {
   flex-basis: auto;
   width: 50%;

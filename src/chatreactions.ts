@@ -126,16 +126,18 @@ Hooks.once("init", async () => {
     await loadDirectory(directory, category);
   }
 
-  // Store the custom emoji directory for loading up all them delciious emojis
-  game.settings.register("chatreactions", "chat-reactions-directory", {
-    name: utils.localize("settings.chatReactionsDirectory.name"),
-    hint: utils.localize("settings.chatReactionsDirectory.hint"),
-    scope: "world",
+  // The order of Configure Settings: the players' own settings, then the GM's
+
+  // Before 3.0.1 the button was always there and this switch (Compact Emoji Button) chose its look: its value does not
+  // say whether to show the button, so it goes
+  localStorage.removeItem("chatreactions.compact-emoji-button");
+  game.settings.register("chatreactions", "add-emoji-button", {
+    name: utils.localize("settings.addEmojiButton.name"),
+    hint: utils.localize("settings.addEmojiButton.hint"),
+    scope: "client",
     config: true,
-    type: String,
-    //@ts-ignore -- core renders a folder picker button for this option
-    filePicker: "folder",
-    default: "",
+    type: Boolean,
+    default: true,
     onChange: () => {
       window.location.reload();
     },
@@ -168,13 +170,29 @@ Hooks.once("init", async () => {
     },
   });
 
-  game.settings.register("chatreactions", "compact-emoji-button", {
-    name: utils.localize("settings.compactEmojiButton.name"),
-    hint: utils.localize("settings.compactEmojiButton.hint"),
+  game.settings.register("chatreactions", "max-recents", {
+    name: utils.localize("settings.frequentCount.name"),
+    hint: utils.localize("settings.frequentCount.hint"),
     scope: "client",
     config: true,
-    type: Boolean,
-    default: true,
+    type: Number,
+    range: { min: 0, max: 16, step: 1 },
+    default: 16,
+    onChange: () => {
+      window.location.reload();
+    },
+  });
+
+  // Store the custom emoji directory for loading up all them delciious emojis
+  game.settings.register("chatreactions", "chat-reactions-directory", {
+    name: utils.localize("settings.chatReactionsDirectory.name"),
+    hint: utils.localize("settings.chatReactionsDirectory.hint"),
+    scope: "world",
+    config: true,
+    type: String,
+    //@ts-ignore -- core renders a folder picker button for this option
+    filePicker: "folder",
+    default: "",
     onChange: () => {
       window.location.reload();
     },
@@ -195,19 +213,6 @@ Hooks.once("init", async () => {
     utils.localize("settings.pickerAccent.name"),
     utils.localize("settings.pickerAccent.hint"),
   );
-
-  game.settings.register("chatreactions", "max-recents", {
-    name: utils.localize("settings.frequentCount.name"),
-    hint: utils.localize("settings.frequentCount.hint"),
-    scope: "client",
-    config: true,
-    type: Number,
-    range: { min: 0, max: 16, step: 1 },
-    default: 16,
-    onChange: () => {
-      window.location.reload();
-    },
-  });
 
   // The suggestions search the shipped emoji data in memory; the picker's database fills from the same file
   const dataUrl = (foundry.utils as any).getRoute(EMOJI_DATA_PATH);
@@ -501,7 +506,7 @@ function coreGeneration(): number {
 Hooks.on("renderChatLog", (_app, html) => {
   if (coreGeneration() >= 13) return;
   const controls = (html[0] ?? html).querySelector("#chat-controls") as HTMLElement | null;
-  if (!controls) return;
+  if (!controls || !game.settings.get("chatreactions", "add-emoji-button")) return;
   // As in v2.3.5, the button sits with the GM's export/clear buttons, which players do not have
   let buttons = controls.querySelector<HTMLElement>(".control-buttons");
   if (!buttons) {
@@ -514,17 +519,13 @@ Hooks.on("renderChatLog", (_app, html) => {
   addEmojiButton(buttons);
 });
 
-// The emoji button next to the chat input
+// The emoji button next to the chat input, an icon like core's chat buttons; the Add Emoji Button setting turns it off
 function addEmojiButton(container: HTMLElement) {
+  if (!game.settings.get("chatreactions", "add-emoji-button")) return;
   if (container.querySelector(".chat-reactions-picker")) return;
   const button = document.createElement("button");
   button.type = "button";
-  button.classList.add("chat-reactions-picker", "ui-control", "icon");
-  if (game.settings.get("chatreactions", "compact-emoji-button")) {
-    button.classList.add("fa-solid", "fa-face-smile");
-  } else {
-    button.append(twemoji(document, "➕"));
-  }
+  button.classList.add("chat-reactions-picker", "ui-control", "icon", "fa-solid", "fa-face-smile");
   button.dataset.tooltip = utils.localize("picker.addEmoji"); // data-tooltip works from v12 on (data-tooltip-text only from v13)
   button.setAttribute("aria-label", utils.localize("picker.addEmoji"));
   button.addEventListener("click", () => openPicker(button));
