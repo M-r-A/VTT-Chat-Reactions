@@ -86,15 +86,19 @@
   text-shadow: 0 0 10px var(--color-shadow-primary, #f00);
 }
 
-#chat-controls .control-buttons .chat-reactions-picker {
-  flex: 0 0 auto;
-  width: auto;
-  height: auto;
+/* v12: the size of core's Export Chat Log and Clear Chat Log buttons beside it (#chat-controls .control-buttons a and
+   i.fas in core's style.css): 20px wide with a 20px icon, on the 24px line of the row (core's 28px would stick out) */
+#chat-controls .chat-reactions-controls .chat-reactions-picker {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 24px;
   margin: 0;
-  padding: 0 2px;
+  padding: 0;
   border: none;
   background: none;
-  line-height: inherit;
+  font-size: var(--font-size-20);
+  line-height: 24px;
+  text-align: center;
   color: inherit;
 }
 
