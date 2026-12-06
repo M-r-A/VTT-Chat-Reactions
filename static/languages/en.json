@@ -6,7 +6,8 @@
     "addReaction": "Add Reaction",
     "warnings": {
       "noDirectory": "Chat Reactions | Custom emojis are off because no emoji folder is set. A GM can choose a folder with emoji images in Configure Settings → Chat Reactions → Custom Emojis Directory.",
-      "noFileBrowser": "Chat Reactions | Custom emojis and emoji packs are hidden for you: they need the \"{permission}\" permission. Ask the GM to grant it to your role in Configure Permissions."
+      "noFileBrowser": "Chat Reactions | Custom emojis and emoji packs are hidden for you: they need the \"{permission}\" permission. Ask the GM to grant it to your role in Configure Permissions.",
+      "folderUnreadable": "Chat Reactions | The emoji folder \"{folder}\" could not be read, so its emojis are missing. A GM can choose the folder in Configure Settings → Chat Reactions → Custom Emojis Directory."
     },
     "card": {
       "dayAtTime": "{day} at {time}",
@@ -14,13 +15,9 @@
       "unknownUser": "Unknown User"
     },
     "settings": {
-      "emojipleter": {
-        "name": "Enable Emojipleter",
-        "hint": "Shows possible emoji completions when typing a colon in chat."
-      },
-      "emojipleterMaxResults": {
-        "name": "Emojipleter Max Results",
-        "hint": "The maximum number of emoji search results to show in the emojipleter."
+      "emojiSuggestions": {
+        "name": "Emoji Suggestions",
+        "hint": "How many emojis the chat suggests when you type a colon and part of a name, up to 16. 0 turns the suggestions off."
       },
       "chatReactionsDirectory": {
         "name": "Custom Emojis Directory",
@@ -28,11 +25,11 @@
       },
       "compactReactionButton": {
         "name": "Compact Reaction Button",
-        "hint": "Before any reactions are added to the message, this replaces the add reaction button with a small button in the message header next to the delete button for adding the first reaction so reaction-less messages won't take up extra space."
+        "hint": "On, a message gets its reactions through a small button in its header, next to the delete button, so messages without reactions take no extra space. Off, every message has a + button below it, after its reactions."
       },
-      "compactEmojiButton": {
-        "name": "Compact Emoji Button",
-        "hint": "Shows the add emoji button next to the chat input as a small smiley icon."
+      "addEmojiButton": {
+        "name": "Add Emoji Button",
+        "hint": "Shows the Add Emoji button next to the chat input, which opens the emoji picker."
       },
       "pickerBackground": {
         "name": "Picker Background Color",
@@ -48,28 +45,7 @@
       },
       "frequentCount": {
         "name": "Frequently Used Emojis",
-        "hint": "How many of your most used emojis the picker shows first, up to 16 (two rows). 0 hides them."
-      },
-      "showPreview": {
-        "name": "Show Preview",
-        "hint": "Shows the emoji under the pointer, with its name, at the bottom of the picker."
-      },
-      "showCategory": {
-        "name": "Show Category: {category}",
-        "hint": "Shows the {category} emojis in the picker."
-      },
-      "categories": {
-        "recents": "Frequently Used",
-        "custom": "Custom Emojis",
-        "smileys-emotion": "Smileys & Emotion",
-        "people-body": "People & Body",
-        "animals-nature": "Animals & Nature",
-        "food-drink": "Food & Drink",
-        "activities": "Activities",
-        "travel-places": "Travel & Places",
-        "objects": "Objects",
-        "symbols": "Symbols",
-        "flags": "Flags"
+        "hint": "How many of your most used emojis the picker shows first, up to 32 (four rows). 0 hides them."
       }
     },
     "picker": {

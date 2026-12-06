@@ -31,12 +31,9 @@ declare module "fvtt-types/configuration" {
     "chatreactions.picker-font-color": string;
     "chatreactions.category-active-icon-color": string;
     "chatreactions.chat-reactions-directory": string;
-    "chatreactions.emojipleter": boolean;
     "chatreactions.emojipleter-max-results": number;
     "chatreactions.compact-reaction-button": boolean;
-    "chatreactions.compact-emoji-button": boolean;
+    "chatreactions.add-emoji-button": boolean;
     "chatreactions.max-recents": number;
-    "chatreactions.show-preview": boolean;
-    [category: `chatreactions.show-category-${string}`]: boolean;
   }
 }

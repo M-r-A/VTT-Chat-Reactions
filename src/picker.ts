@@ -22,12 +22,8 @@ export type PickerChoice = { unicode: string } | { name: string; url: string };
 export interface PickerOptions {
   dataUrl: string;
   customEmojis: PickerCustomEmoji[];
-  /** Emojibase groups to show (0 smileys … 9 flags). */
-  groups: Set<number>;
-  showCustom: boolean;
   /** How many emoji Frequently used shows; 0 hides it. */
   frequentCount: number;
-  showPreview: boolean;
   /** Picker colors changed from their defaults in the settings; they win over the theme. */
   colors: { background?: string; text?: string; accent?: string };
   /** Shown only when given: the upload of custom emojis. */
@@ -110,6 +106,33 @@ export function closePicker() {
 }
 
 export const isPickerOpen = () => current !== undefined;
+
+// Resizes the picker asked of a browser window of its own that have not landed yet
+const pendingResizes = new WeakMap<Window, Promise<void>>();
+
+/**
+ * Resolves once a browser window has the size the picker last gave it. Until then its outer and inner sizes may
+ * disagree, and so would any size computed from them (core's fit of a detached window does that).
+ */
+export function windowResized(win: Window): Promise<void> {
+  return pendingResizes.get(win) ?? Promise.resolve();
+}
+
+/** Give a browser window an inner size. */
+function resizeWindow(win: Window, width: number, height: number) {
+  const resized = new Promise<void>((resolve) => {
+    const done = () => {
+      win.removeEventListener("resize", done);
+      clearTimeout(timeout);
+      if (pendingResizes.get(win) === resized) pendingResizes.delete(win);
+      resolve();
+    };
+    const timeout = setTimeout(done, 500);
+    win.addEventListener("resize", done);
+  });
+  pendingResizes.set(win, resized);
+  win.resizeTo(width + win.outerWidth - win.innerWidth, height + win.outerHeight - win.innerHeight);
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
@@ -206,7 +229,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   picker.append(tabs, body, footer);
 
   function showPreview(emoji: Emoji) {
-    if (!opts.showPreview || footer.classList.contains("choosing-tone")) return;
+    if (footer.classList.contains("choosing-tone")) return;
     if (isCustom(emoji)) previewEmoji.replaceChildren(el(doc, "img", { src: emoji.url, alt: "" }));
     else previewEmoji.replaceChildren(el(doc, "span", { className: "twemoji", textContent: unicodeOf(emoji) }));
     const name = isCustom(emoji) ? emoji.name : emoji.annotation;
@@ -251,8 +274,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   }
 
   const tabLabel = (tab: Tab) => t(`tabs.${tab.id}`);
-  const groupEmojis = async (groups: number[]) =>
-    (await Promise.all(groups.filter((g) => opts.groups.has(g)).map((g) => db.getEmojiByGroup(g)))).flat();
+  const groupEmojis = async (groups: number[]) => (await Promise.all(groups.map((g) => db.getEmojiByGroup(g)))).flat();
   function customSections(): HTMLElement[] {
     const byCategory = new Map<string, Emoji[]>();
     for (const emoji of db.customEmoji as Emoji[]) {
@@ -265,17 +287,16 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
     const top = await db.getTopFavoriteEmoji(opts.frequentCount);
     if (top.length) return top;
     const defaults = await Promise.all(
-      DEFAULT_FREQUENT.slice(0, opts.frequentCount).map((u) => db.getEmojiByUnicodeOrName(u)),
+      // The data writes some with U+FE0F (👍️), and WebKit finds them only in that form
+      DEFAULT_FREQUENT.slice(0, opts.frequentCount).map(
+        async (u) => (await db.getEmojiByUnicodeOrName(u)) ?? db.getEmojiByUnicodeOrName(`${u}\uFE0F`),
+      ),
     );
     return defaults.filter((e): e is Emoji => !!e);
   }
 
-  // Only the tabs with something to show
-  const visibleTabs = TABS.filter(
-    (tab) =>
-      tab.id === "search" ||
-      (tab.custom ? opts.showCustom && db.customEmoji.length > 0 : tab.groups!.some((g) => opts.groups.has(g))),
-  );
+  // Every category; the custom tab only when there are custom emojis or emoji packs
+  const visibleTabs = TABS.filter((tab) => !tab.custom || db.customEmoji.length > 0);
   for (const tab of visibleTabs) {
     const button = el(
       doc,
@@ -345,7 +366,7 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
         for (const x of visibleTabs.filter((v) => v.groups)) {
           sections.push(section(tabLabel(x), await groupEmojis(x.groups!)));
         }
-        if (opts.showCustom) sections.push(...customSections());
+        sections.push(...customSections());
       } else if (tab.custom) {
         sections.push(...customSections());
       } else {
@@ -428,16 +449,34 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   host.append(picker);
   doc.body.append(host);
   if (generation >= 13) host.showPopover();
+  // A browser window of its own (Foundry 14 detaches a window into one just as large) grows while the picker does not
+  // fit, as core resizes it to fit the window's content, and gets its size back when the picker closes
+  let grownFrom: [number, number] | undefined; // the inner size before
+  const grow = (a: DOMRect) => {
+    if (win === window || !win.opener || pendingResizes.has(win)) return; // placed again once resized
+    // Its size when not squeezed into the window (styles/module.css)
+    picker.style.maxWidth = picker.style.maxHeight = "none";
+    const [w, h] = [picker.offsetWidth, picker.offsetHeight];
+    picker.style.maxWidth = picker.style.maxHeight = "";
+    const width = Math.max(win.innerWidth, w + 2 * MARGIN);
+    const fitsAbove = a.top - h - GAP >= MARGIN;
+    const height = fitsAbove ? win.innerHeight : Math.max(win.innerHeight, a.bottom + GAP + h + MARGIN);
+    if (width === win.innerWidth && height === win.innerHeight) return;
+    grownFrom ??= [win.innerWidth, win.innerHeight];
+    resizeWindow(win, width, height);
+  };
   const place = () => {
     if (!anchor.isConnected) return closePicker(); // the message or the chat input was rendered anew
     const a = anchor.getBoundingClientRect();
     const w = picker.offsetWidth;
     const h = picker.offsetHeight;
+    grow(a);
     const left = Math.min(Math.max(MARGIN, a.right - w), win.innerWidth - w - MARGIN);
     const above = a.top - h - GAP;
     const top = above >= MARGIN ? above : Math.min(a.bottom + GAP, win.innerHeight - h - MARGIN);
-    host.style.left = `${Math.max(MARGIN, left)}px`;
-    host.style.top = `${Math.max(MARGIN, top)}px`;
+    // Whole pixels: on a scaled screen (125%) a half pixel left a line of emoji unblurred above the pinned heading
+    host.style.left = `${Math.round(Math.max(MARGIN, left))}px`;
+    host.style.top = `${Math.round(Math.max(MARGIN, top))}px`;
   };
   place();
   body.append(el(doc, "div", { className: "crp-empty", textContent: t("loading") }));
@@ -456,19 +495,27 @@ function open(anchor: HTMLElement, onChoose: (choice: PickerChoice) => void, opt
   doc.addEventListener("pointerdown", onPointer, true);
   win.addEventListener("resize", place);
   doc.addEventListener("scroll", place, true);
-  // The chat's emoji button is pressed while its picker is open (a core icon control in v13+, styled in v12)
-  const pressable = anchor.classList.contains("chat-reactions-picker");
+  // The chat's emoji button and a popped-out message's header button are pressed while their picker is open
+  const pressable = anchor.matches(".chat-reactions-picker, .chat-reactions-react");
   if (pressable) anchor.setAttribute("aria-pressed", "true");
+  // Its tooltip would show over the picker while the pointer rests on the button (again after a window resize)
+  const tooltip = anchor.dataset.tooltip;
+  if (tooltip !== undefined) {
+    delete anchor.dataset.tooltip;
+    (game as any).tooltip?.deactivate?.();
+  }
   current = {
     anchor,
     dispose() {
       if (pressable) anchor.removeAttribute("aria-pressed");
+      if (tooltip !== undefined) anchor.dataset.tooltip = tooltip;
       doc.removeEventListener("keydown", onKey, true);
       doc.removeEventListener("pointerdown", onPointer, true);
       win.removeEventListener("resize", place);
       doc.removeEventListener("scroll", place, true);
       if (host.popover && host.matches(":popover-open")) host.hidePopover();
       host.remove();
+      if (grownFrom) windowResized(win).then(() => resizeWindow(win, ...grownFrom!));
       if (anchor.isConnected) anchor.focus({ preventScroll: true });
     },
   };
